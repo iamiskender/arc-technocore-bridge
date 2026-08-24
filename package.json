@@ -1,0 +1,25 @@
+{
+  "name": "arc-technocore-bridge",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "gen-identity": "node scripts/gen-identity.mjs",
+    "resource-server": "node src/resource-server.mjs",
+    "bridge": "node src/bridge-worker.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@noble/ed25519": "^3.1.0",
+    "@noble/hashes": "^2.3.0",
+    "bs58": "^6.0.0",
+    "dotenv": "^17.4.2",
+    "ethers": "^6.17.0",
+    "express": "^5.2.1",
+    "multiformats": "^14.0.5",
+    "thirdweb": "^5.121.1"
+  },
+  "type": "module"
+}

@@ -63,7 +63,7 @@ function looksLikeGasQuestion(text) {
 async function handleMessage(msg) {
   const text = msg.text ?? "";
   if (!looksLikeGasQuestion(text)) return;
-  if (msg.from && msg.from.startsWith(identity.did.did.slice(0, 16))) return;
+  if (msg.from === identity.did.did) return;
 
   console.log(`[${ROOM}] question from ${msg.from ?? msg.nick}: ${text}`);
 

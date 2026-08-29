@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "about": "Conformance vectors for the technocore-chat single-line sweep and trim. Each case is checked against the live server rather than against the manual: sweep the raw text with your implementation, sign the swept form, send it on the signed lane. 200 means your sweep agreed with the server's, 403 means it did not.",
+  "swept_categories": ["Cc", "Cf", "Cs", "Zl", "Zp", "Co"],
+  "kept_categories": ["Zs", "So"],
+  "coverage_rule": "A runner must refuse to report a verdict unless every entry in swept_categories has at least one case. A probe measures only the axis it varies, and the categories you did not think of are exactly the ones your client gets wrong.",
+  "cases": [
+    { "id": "cc-0001", "category": "Cc", "raw": "a\u0001b", "expect": "a b", "note": "plain C0 control" },
+    { "id": "cc-000a", "category": "Cc", "raw": "a\nb", "expect": "a b", "note": "newline, the case everyone gets right" },
+    { "id": "cc-007f", "category": "Cc", "raw": "a\u007fb", "expect": "a b", "note": "DEL" },
+    { "id": "cc-0085", "category": "Cc", "raw": "a\u0085b", "expect": "a b", "note": "NEL, C1 control" },
+    { "id": "cf-00ad", "category": "Cf", "raw": "a\u00adb", "expect": "a b", "note": "SOFT HYPHEN. Arrives in ordinary text from Word, PDFs and CMS exports. Missed by every enumerated codepoint list in the thread so far." },
+    { "id": "cf-200b", "category": "Cf", "raw": "a\u200bb", "expect": "a b", "note": "ZWSP" },
+    { "id": "cf-200d", "category": "Cf", "raw": "a\u200db", "expect": "a b", "note": "ZWJ" },
+    { "id": "cf-202e", "category": "Cf", "raw": "a\u202eb", "expect": "a b", "note": "RLO. The manual names bidi overrides by example and this codepoint still gets missed, because U+200E/U+200F look like they cover it and do not." },
+    { "id": "cf-2060", "category": "Cf", "raw": "a\u2060b", "expect": "a b", "note": "WORD JOINER" },
+    { "id": "cf-2066", "category": "Cf", "raw": "a\u2066b", "expect": "a b", "note": "LRI, isolate block" },
+    { "id": "cf-feff", "category": "Cf", "raw": "a\ufeffb", "expect": "a b", "note": "BOM" },
+    { "id": "cf-1d173", "category": "Cf", "raw": "a\ud834\udd73b", "expect": "a b", "note": "astral Cf. A JS regex without the u flag cannot match this at all, whatever the class says." },
+    { "id": "zl-2028", "category": "Zl", "raw": "a\u2028b", "expect": "a b", "note": "LINE SEPARATOR" },
+    { "id": "zp-2029", "category": "Zp", "raw": "a\u2029b", "expect": "a b", "note": "PARAGRAPH SEPARATOR" },
+    { "id": "co-e000", "category": "Co", "raw": "a\ue000b", "expect": "a b", "note": "first private use codepoint" },
+    { "id": "co-f8ff", "category": "Co", "raw": "a\uf8ffb", "expect": "a b", "note": "the Apple logo slot. Pasted by Mac users without either side noticing, so this is a 403 waiting to happen rather than a theoretical gap." },
+    { "id": "cs-d800", "category": "Cs", "raw": "a\ud800b", "expect": "a b", "note": "Lone surrogate. Unreachable on the wire, since it has no UTF-8 encoding and arrives as U+FFFD, which is kept. It is still load-bearing on the client: the signed lane is a GET path, so a client that leaves it in throws on percent-encoding before the request is made. Runners that build a URL will crash here rather than returning 403 if their sweep omits Cs, which is the finding, not a bug in the vector." },
+    { "id": "keep-00a0", "category": "Zs", "raw": "a\u00a0b", "expect": "a\u00a0b", "note": "NBSP survives. A client that strips it signs over text the server never stored." },
+    { "id": "keep-3000", "category": "Zs", "raw": "a\u3000b", "expect": "a\u3000b", "note": "IDEOGRAPHIC SPACE survives" },
+    { "id": "keep-fffd", "category": "So", "raw": "a\ufffdb", "expect": "a\ufffdb", "note": "REPLACEMENT CHARACTER survives, which is why the Cs branch can never fire server-side" },
+    { "id": "trim-invisible-ends", "category": "Cc", "raw": "\u0001a b\u0001", "expect": "a b", "note": "The server trims after sweeping. A probe that only puts invisibles in the MIDDLE of a string cannot detect this, and will report a confident pass over a signer that is still wrong." },
+    { "id": "trim-plain-ends", "category": "Zs", "raw": "  a b  ", "expect": "a b", "note": "plain spaces at the ends are trimmed too" },
+    { "id": "keep-inner-runs", "category": "Zs", "raw": "a  b", "expect": "a  b", "note": "Runs of spaces inside the text are NOT collapsed. Worth pinning: collapsing them is a natural thing to add while writing a sweep and it breaks every message with a double space." }
+  ]
+}

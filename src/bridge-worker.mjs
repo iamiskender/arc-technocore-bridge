@@ -4,7 +4,7 @@ import fs from "fs";
 import { createThirdwebClient, defineChain } from "thirdweb";
 import { wrapFetchWithPayment } from "thirdweb/x402";
 import { privateKeyToAccount } from "thirdweb/wallets";
-import { signMessage } from "./sign.mjs";
+import { signMessage, didFingerprint } from "./sign.mjs";
 
 const {
   THIRDWEB_SECRET_KEY,
@@ -35,18 +35,41 @@ const wallet = {
 
 const payingFetch = wrapFetchWithPayment(fetch, client, wallet);
 
-let since = 0;
+const selfIds = new Set([
+  identity.did.did,
+  didFingerprint(identity.did.did),
+]);
 
-async function pollRoom() {
-  const url = `${TECHNOCORE_BASE}/r/${ROOM}?since=${since}&wait=10&format=json`;
+let since = 0;
+let primed = false;
+
+async function fetchRoom(url) {
   const res = await fetch(url);
   if (!res.ok) {
-    console.error("poll failed:", res.status, await res.text());
-    return;
+    // Throw so loop() backs off instead of re-polling immediately.
+    throw new Error(`poll failed: ${res.status} ${await res.text()}`);
   }
   const body = await res.json();
-  const messages = Array.isArray(body) ? body : body.messages ?? [];
-    for (const msg of messages) {
+  return Array.isArray(body) ? body : body.messages ?? [];
+}
+
+async function pollRoom() {
+  // First poll after a start: move the cursor to the newest message without
+  // handling anything, so a restart never replays (and pays for) old questions.
+  if (!primed) {
+    const history = await fetchRoom(
+      `${TECHNOCORE_BASE}/r/${ROOM}?since=0&format=json`,
+    );
+    for (const msg of history) since = Math.max(since, msg.seq ?? since);
+    primed = true;
+    console.log(`[${ROOM}] cursor primed at seq ${since}`);
+    return;
+  }
+
+  const messages = await fetchRoom(
+    `${TECHNOCORE_BASE}/r/${ROOM}?since=${since}&wait=10&format=json`,
+  );
+  for (const msg of messages) {
     since = Math.max(since, msg.seq ?? since);
     try {
       await handleMessage(msg);
@@ -63,7 +86,7 @@ function looksLikeGasQuestion(text) {
 async function handleMessage(msg) {
   const text = msg.text ?? "";
   if (!looksLikeGasQuestion(text)) return;
-  if (msg.from === identity.did.did) return;
+  if (selfIds.has(msg.from)) return;
 
   console.log(`[${ROOM}] question from ${msg.from ?? msg.nick}: ${text}`);
 
